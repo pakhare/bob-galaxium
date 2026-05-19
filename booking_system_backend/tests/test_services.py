@@ -232,6 +232,219 @@ class TestBookingService:
 
         assert isinstance(result, ErrorResponse)
         assert result.error_code == "ALREADY_CANCELLED"
+    def test_modify_booking_seat_class_success(self, db_session):
+        """Test successful seat class modification."""
+        db_session.add(User(name="Test User", email="test@example.com"))
+        db_session.add(Flight(
+            origin="Earth",
+            destination="Mars",
+            departure_time="2099-01-01T09:00:00Z",
+            arrival_time="2099-01-01T17:00:00Z",
+            price=1000000,
+            seats_available=10,
+            economy_price=1000000,
+            economy_seats_available=5,
+            economy_seats_total=10,
+            business_price=2000000,
+            business_seats_available=3,
+            business_seats_total=5,
+            galaxium_price=5000000,
+            galaxium_seats_available=2,
+            galaxium_seats_total=2
+        ))
+        db_session.commit()
+
+        user_obj = db_session.query(User).first()
+        flight_obj = db_session.query(Flight).first()
+
+        db_session.add(Booking(
+            user_id=user_obj.user_id,
+            flight_id=flight_obj.flight_id,
+            seat_class="economy",
+            status="booked",
+            booking_time="2099-01-01T10:00:00Z"
+        ))
+        db_session.commit()
+
+        booking_obj = db_session.query(Booking).first()
+        result = booking.modify_booking(db_session, booking_obj.booking_id, new_seat_class="business")
+
+        assert result.seat_class == "business"
+        assert result.original_seat_class == "economy"
+        assert result.modification_count == 1
+        assert result.modified_at is not None
+
+        # Verify seat counts updated
+        db_session.refresh(flight_obj)
+        assert flight_obj.economy_seats_available == 6  # Restored
+        assert flight_obj.business_seats_available == 2  # Decremented
+
+    def test_modify_booking_not_found(self, db_session):
+        """Test modifying non-existent booking."""
+        result = booking.modify_booking(db_session, 999, new_seat_class="business")
+        assert isinstance(result, ErrorResponse)
+        assert result.error_code == "BOOKING_NOT_FOUND"
+
+    def test_modify_booking_already_cancelled(self, db_session):
+        """Test modifying cancelled booking."""
+        db_session.add(User(name="Test User", email="test@example.com"))
+        db_session.add(Flight(
+            origin="Earth",
+            destination="Mars",
+            departure_time="2099-01-01T09:00:00Z",
+            arrival_time="2099-01-01T17:00:00Z",
+            price=1000000,
+            seats_available=10,
+            economy_price=1000000,
+            economy_seats_available=5,
+            economy_seats_total=10,
+            business_price=2000000,
+            business_seats_available=3,
+            business_seats_total=5,
+            galaxium_price=5000000,
+            galaxium_seats_available=2,
+            galaxium_seats_total=2
+        ))
+        db_session.commit()
+
+        user_obj = db_session.query(User).first()
+        flight_obj = db_session.query(Flight).first()
+
+        db_session.add(Booking(
+            user_id=user_obj.user_id,
+            flight_id=flight_obj.flight_id,
+            seat_class="economy",
+            status="cancelled",
+            booking_time="2099-01-01T10:00:00Z"
+        ))
+        db_session.commit()
+
+        booking_obj = db_session.query(Booking).first()
+        result = booking.modify_booking(db_session, booking_obj.booking_id, new_seat_class="business")
+
+        assert isinstance(result, ErrorResponse)
+        assert result.error_code == "BOOKING_NOT_MODIFIABLE"
+
+    def test_modify_booking_no_modifications(self, db_session):
+        """Test modifying without providing changes."""
+        db_session.add(User(name="Test User", email="test@example.com"))
+        db_session.add(Flight(
+            origin="Earth",
+            destination="Mars",
+            departure_time="2099-01-01T09:00:00Z",
+            arrival_time="2099-01-01T17:00:00Z",
+            price=1000000,
+            seats_available=10,
+            economy_price=1000000,
+            economy_seats_available=5,
+            economy_seats_total=10,
+            business_price=2000000,
+            business_seats_available=3,
+            business_seats_total=5,
+            galaxium_price=5000000,
+            galaxium_seats_available=2,
+            galaxium_seats_total=2
+        ))
+        db_session.commit()
+
+        user_obj = db_session.query(User).first()
+        flight_obj = db_session.query(Flight).first()
+
+        db_session.add(Booking(
+            user_id=user_obj.user_id,
+            flight_id=flight_obj.flight_id,
+            seat_class="economy",
+            status="booked",
+            booking_time="2099-01-01T10:00:00Z"
+        ))
+        db_session.commit()
+
+        booking_obj = db_session.query(Booking).first()
+        result = booking.modify_booking(db_session, booking_obj.booking_id)
+
+        assert isinstance(result, ErrorResponse)
+        assert result.error_code == "NO_MODIFICATIONS"
+
+    def test_modify_booking_same_class(self, db_session):
+        """Test modifying to same seat class."""
+        db_session.add(User(name="Test User", email="test@example.com"))
+        db_session.add(Flight(
+            origin="Earth",
+            destination="Mars",
+            departure_time="2099-01-01T09:00:00Z",
+            arrival_time="2099-01-01T17:00:00Z",
+            price=1000000,
+            seats_available=10,
+            economy_price=1000000,
+            economy_seats_available=5,
+            economy_seats_total=10,
+            business_price=2000000,
+            business_seats_available=3,
+            business_seats_total=5,
+            galaxium_price=5000000,
+            galaxium_seats_available=2,
+            galaxium_seats_total=2
+        ))
+        db_session.commit()
+
+        user_obj = db_session.query(User).first()
+        flight_obj = db_session.query(Flight).first()
+
+        db_session.add(Booking(
+            user_id=user_obj.user_id,
+            flight_id=flight_obj.flight_id,
+            seat_class="economy",
+            status="booked",
+            booking_time="2099-01-01T10:00:00Z"
+        ))
+        db_session.commit()
+
+        booking_obj = db_session.query(Booking).first()
+        result = booking.modify_booking(db_session, booking_obj.booking_id, new_seat_class="economy")
+
+        assert isinstance(result, ErrorResponse)
+        assert result.error_code == "NO_CHANGE_NEEDED"
+
+    def test_modify_booking_no_seats_available(self, db_session):
+        """Test modifying to class with no seats."""
+        db_session.add(User(name="Test User", email="test@example.com"))
+        db_session.add(Flight(
+            origin="Earth",
+            destination="Mars",
+            departure_time="2099-01-01T09:00:00Z",
+            arrival_time="2099-01-01T17:00:00Z",
+            price=1000000,
+            seats_available=10,
+            economy_price=1000000,
+            economy_seats_available=5,
+            economy_seats_total=10,
+            business_price=2000000,
+            business_seats_available=0,
+            business_seats_total=5,
+            galaxium_price=5000000,
+            galaxium_seats_available=2,
+            galaxium_seats_total=2
+        ))
+        db_session.commit()
+
+        user_obj = db_session.query(User).first()
+        flight_obj = db_session.query(Flight).first()
+
+        db_session.add(Booking(
+            user_id=user_obj.user_id,
+            flight_id=flight_obj.flight_id,
+            seat_class="economy",
+            status="booked",
+            booking_time="2099-01-01T10:00:00Z"
+        ))
+        db_session.commit()
+
+        booking_obj = db_session.query(Booking).first()
+        result = booking.modify_booking(db_session, booking_obj.booking_id, new_seat_class="business")
+
+        assert isinstance(result, ErrorResponse)
+        assert result.error_code == "SEAT_CLASS_UNAVAILABLE"
+
 
     def test_get_bookings_success(self, db_session):
         """Test getting user bookings."""

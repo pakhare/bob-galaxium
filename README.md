@@ -5,10 +5,11 @@ A complete full-stack application for booking interplanetary space travel, featu
 ## 🌟 Features
 
 - **Modern Space-Themed UI** - Beautiful, responsive interface with animated starfield
+- **Multi-Class Seating** - Choose from Economy, Business, or Galaxium class seats
 - **Full Booking System** - Browse flights, make bookings, manage reservations
 - **Dual Protocol Backend** - REST API and MCP (Model Context Protocol) support
 - **Type-Safe** - Full TypeScript frontend and Python type hints
-- **Real-Time Updates** - Live flight availability and booking status
+- **Real-Time Updates** - Live flight availability and booking status per seat class
 - **User Management** - Simple name/email authentication
 - **Production Ready** - Optimized builds and comprehensive error handling
 
@@ -108,17 +109,29 @@ See [booking_system_frontend/README.md](booking_system_frontend/README.md) for:
 ### Booking a Flight
 
 1. **Browse Flights** - Navigate to the Flights page to see all available routes
-2. **Search & Filter** - Use the search bar to find specific destinations
-3. **Sign In/Register** - Click "Book Now" and enter your name and email
-4. **Confirm Booking** - Review flight details and confirm your reservation
-5. **Manage Bookings** - View and cancel bookings from "My Bookings" page
+2. **View Seat Classes** - Each flight displays Economy, Business, and Galaxium class options with pricing and availability
+3. **Search & Filter** - Use the search bar to find specific destinations
+4. **Sign In/Register** - Click "Book Now" and enter your name and email
+5. **Select Your Class** - Choose from three seat classes:
+   - **Economy** 💺 - Comfortable seating for budget-conscious travelers
+   - **Business** 💼 - Premium comfort with extra amenities (1.5x base price)
+   - **Galaxium** 👑 - Ultimate luxury experience across the cosmos (2.5x base price)
+6. **Confirm Booking** - Review flight details, selected class, and total price
+7. **Manage Bookings** - View and cancel bookings from "My Bookings" page
+
+### Seat Class Features
+
+- **Real-Time Availability** - See available seats per class instantly
+- **Dynamic Pricing** - Each class has its own pricing tier
+- **Low Seat Warnings** - Get notified when only 1 seat remains in a class
+- **Class-Specific Styling** - Visual indicators with unique colors and icons for each class
 
 ### Demo Data
 
 The system comes pre-seeded with:
 - **10 Users** - Alice, Bob, Charlie, Diana, Eve, Frank, Grace, Heidi, Ivan, Judy
-- **10 Flights** - Routes between Earth, Mars, Moon, Venus, Jupiter, Europa, Pluto
-- **20 Sample Bookings** - Various booking statuses
+- **10 Flights** - Routes between Earth, Mars, Moon, Venus, Jupiter, Europa, Pluto with multi-class seating
+- **20 Sample Bookings** - Various booking statuses across different seat classes
 
 ## 🛠️ Technology Stack
 

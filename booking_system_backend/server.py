@@ -7,7 +7,7 @@ from typing import Union
 from db import SessionLocal, init_db, get_db
 from seed import seed
 from services import flight, user, booking
-from schemas import FlightOut, BookingOut, UserOut, ErrorResponse, BookingRequest, UserRegistration
+from schemas import FlightOut, BookingOut, UserOut, ErrorResponse, BookingRequest, UserRegistration, ModifyBookingRequest
 
 
 # ==================== MCP SERVER (for AI agents) ====================
@@ -18,8 +18,12 @@ mcp = FastMCP("Galaxium Booking System")
 
 @mcp.tool()
 def list_flights() -> list[FlightOut]:
-    """List all available flights.
-    Returns a list of flights with origin, destination, times, price, and seats available."""
+    """List all available flights with seat class information.
+    
+    Returns flight details including:
+    - Basic info (origin, destination, times)
+    - Seat availability and pricing for Economy, Business, and Galaxium classes
+    """
     db = SessionLocal()
     try:
         return flight.list_flights(db)
@@ -28,14 +32,21 @@ def list_flights() -> list[FlightOut]:
 
 
 @mcp.tool()
-def book_flight(user_id: int, name: str, flight_id: int) -> BookingOut:
-    """Book a seat on a specific flight for a user.
-    Requires user_id, name, and flight_id.
-    Decrements available seats if successful.
-    Returns booking details or raises an error if booking is not possible."""
+def book_flight(user_id: int, name: str, flight_id: int, seat_class: str = "economy") -> BookingOut:
+    """Book a seat on a flight in the specified class.
+    
+    Args:
+        user_id: The user's ID
+        name: The user's name (must match registered name)
+        flight_id: The flight to book
+        seat_class: The seat class to book (economy, business, or galaxium)
+    
+    Returns:
+        BookingOut on success, raises Exception on failure
+    """
     db = SessionLocal()
     try:
-        result = booking.book_flight(db, user_id, name, flight_id)
+        result = booking.book_flight(db, user_id, name, flight_id, seat_class)
         if isinstance(result, ErrorResponse):
             raise Exception(result.details or result.error)
         return result
@@ -62,6 +73,28 @@ def cancel_booking(booking_id: int) -> BookingOut:
     db = SessionLocal()
     try:
         result = booking.cancel_booking(db, booking_id)
+        if isinstance(result, ErrorResponse):
+            raise Exception(result.details or result.error)
+        return result
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def modify_booking(booking_id: int, new_seat_class: str = None, new_flight_id: int = None) -> BookingOut:
+    """Modify an existing booking by changing seat class or flight.
+    
+    Args:
+        booking_id: ID of booking to modify
+        new_seat_class: New seat class (economy, business, or galaxium) - optional
+        new_flight_id: New flight ID (must be same route) - optional
+    
+    Returns:
+        Updated BookingOut on success, raises Exception on failure
+    """
+    db = SessionLocal()
+    try:
+        result = booking.modify_booking(db, booking_id, new_seat_class, new_flight_id)
         if isinstance(result, ErrorResponse):
             raise Exception(result.details or result.error)
         return result
@@ -138,23 +171,33 @@ def health_check():
 
 @app.get("/flights", response_model=list[FlightOut], tags=["Flights"])
 def get_flights(db: Session = Depends(get_db)):
-    """List all available flights with origin, destination, times, price, and seats available."""
+    """List all available flights with seat class information."""
     return flight.list_flights(db)
 
 
 @app.post("/book", response_model=Union[BookingOut, ErrorResponse], tags=["Bookings"])
 def book_flight_endpoint(request: BookingRequest, db: Session = Depends(get_db)):
-    """Book a seat on a specific flight for a user.
+    """Book a seat on a specific flight for a user with specified seat class.
 
-    Requires user_id, name, and flight_id. Decrements available seats if successful.
+    Requires user_id, name, flight_id, and seat_class. Decrements available seats if successful.
     """
-    return booking.book_flight(db, request.user_id, request.name, request.flight_id)
+    return booking.book_flight(db, request.user_id, request.name, request.flight_id, request.seat_class)
 
 
 @app.get("/bookings/{user_id}", response_model=list[BookingOut], tags=["Bookings"])
 def get_user_bookings(user_id: int, db: Session = Depends(get_db)):
     """Retrieve all bookings for a specific user by user_id."""
     return booking.get_bookings(db, user_id)
+
+
+@app.put("/booking/{booking_id}", response_model=Union[BookingOut, ErrorResponse], tags=["Bookings"])
+def modify_booking_endpoint(booking_id: int, request: ModifyBookingRequest, db: Session = Depends(get_db)):
+    """Modify an existing booking by changing seat class or flight.
+    
+    Can change seat class on same flight or change to different flight (same route only).
+    Must provide at least one modification (new_seat_class or new_flight_id).
+    """
+    return booking.modify_booking(db, booking_id, request.new_seat_class, request.new_flight_id)
 
 
 @app.post("/cancel/{booking_id}", response_model=Union[BookingOut, ErrorResponse], tags=["Bookings"])

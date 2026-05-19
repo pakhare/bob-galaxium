@@ -1,21 +1,39 @@
 // API Data Models matching backend schemas
 
+export interface SeatClassInfo {
+  price: number;
+  seats_available: number;
+  seats_total: number;
+}
+
 export interface Flight {
   flight_id: number;
   origin: string;
   destination: string;
   departure_time: string;
   arrival_time: string;
+  
+  // Deprecated (kept for backward compatibility)
   price: number;
   seats_available: number;
+  
+  // New seat class information
+  economy: SeatClassInfo;
+  business: SeatClassInfo;
+  galaxium: SeatClassInfo;
 }
 
 export interface Booking {
   booking_id: number;
   user_id: number;
   flight_id: number;
+  seat_class: 'economy' | 'business' | 'galaxium';
   status: 'booked' | 'cancelled' | 'completed';
   booking_time: string;
+  modified_at?: string;
+  modification_count?: number;
+  original_flight_id?: number;
+  original_seat_class?: string;
 }
 
 export interface User {
@@ -29,6 +47,23 @@ export interface BookingRequest {
   user_id: number;
   name: string;
   flight_id: number;
+  seat_class: 'economy' | 'business' | 'galaxium';
+}
+
+export interface ModifyBookingRequest {
+  new_seat_class?: 'economy' | 'business' | 'galaxium';
+  new_flight_id?: number;
+}
+
+// New type for seat class selection
+export type SeatClass = 'economy' | 'business' | 'galaxium';
+
+export interface SeatClassOption {
+  id: SeatClass;
+  name: string;
+  description: string;
+  icon: string;
+  color: string;
 }
 
 export interface UserRegistration {

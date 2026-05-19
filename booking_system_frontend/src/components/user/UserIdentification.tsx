@@ -17,11 +17,22 @@ export const UserIdentification = ({ isOpen, onClose, onSuccess }: UserIdentific
   const [isLoading, setIsLoading] = useState(false);
   const [isNewUser, setIsNewUser] = useState(false);
 
+  //validate email addresses
+  const validateEmail = (email: string) => {
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(email);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!name.trim() || !email.trim()) {
       toast.error('Please fill in all fields');
+      return;
+    }
+
+    if (!validateEmail(email.trim())) {
+      toast.error('Please enter a valid email address');
       return;
     }
 
@@ -47,77 +58,61 @@ export const UserIdentification = ({ isOpen, onClose, onSuccess }: UserIdentific
         
         if (isErrorResponse(result)) {
           // User not found, suggest registration
-          toast.error('User not found. Please register or check your credentials.');
+          toast.error('User not found. Please register.');
           setIsNewUser(true);
           return;
         }
         
         setUser(result);
-        toast.success(`Welcome back, ${result.name}!`);
+        toast.success('User found!');
         onSuccess();
         onClose();
       }
-    } catch (error: any) {
-      toast.error(error.details || error.error || 'An error occurred');
+    } catch (error) {
+      toast.error('An error occurred. Please try again.');
+      console.error('Error in user identification:', error);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleClose = () => {
-    setName('');
-    setEmail('');
-    setIsNewUser(false);
-    onClose();
+  // Additional helper functions could be added here
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setName(e.target.value);
+  };
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setEmail(e.target.value);
+  };
+
+  const handleToggleNewUser = () => {
+    setIsNewUser(!isNewUser);
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={handleClose}
-      title={isNewUser ? 'Create Account' : 'Sign In'}
-      size="sm"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-star-white/70 text-sm mb-4">
-          {isNewUser
-            ? 'Create an account to book your flight'
-            : 'Enter your name and email to continue'}
-        </p>
-
+    <Modal isOpen={isOpen} onClose={onClose}>
+      <form onSubmit={handleSubmit}>
         <Input
           label="Name"
-          type="text"
-          placeholder="John Doe"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={handleNameChange}
+          placeholder="Enter your name"
           required
         />
-
         <Input
           label="Email"
-          type="email"
-          placeholder="john@example.com"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={handleEmailChange}
+          placeholder="Enter your email"
+          type="email"
           required
         />
-
-        <div className="flex flex-col gap-3 pt-4">
-          <Button type="submit" isLoading={isLoading} className="w-full">
-            {isNewUser ? 'Create Account' : 'Continue'}
-          </Button>
-
-          <button
-            type="button"
-            onClick={() => setIsNewUser(!isNewUser)}
-            className="text-sm text-cosmic-purple hover:text-nebula-pink transition-colors"
-          >
-            {isNewUser
-              ? 'Already have an account? Sign in'
-              : "Don't have an account? Register"}
-          </button>
-        </div>
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? 'Processing...' : isNewUser ? 'Register' : 'Find User'}
+        </Button>
+        <Button type="button" onClick={handleToggleNewUser}>
+          {isNewUser ? 'Switch to Find User' : 'Switch to Register'}
+        </Button>
       </form>
     </Modal>
   );

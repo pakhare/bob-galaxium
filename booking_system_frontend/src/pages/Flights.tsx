@@ -41,14 +41,22 @@ export const Flights = () => {
     setFilteredFlights(filtered);
   }, [searchTerm, flights]);
 
-  const loadFlights = async () => {
+  const loadFlights = async (retryCount = 0) => {
+    const MAX_RETRIES = 3;
+    const RETRY_DELAY = 1000; // 1 second
+
     setIsLoading(true);
     try {
       const data = await getFlights();
       setFlights(data);
       setFilteredFlights(data);
     } catch (error: any) {
-      toast.error('Failed to load flights');
+      if (retryCount < MAX_RETRIES) {
+        console.warn(`Failed to load flights, retrying... (${retryCount + 1}/${MAX_RETRIES})`);
+        await new Promise(resolve => setTimeout(resolve, RETRY_DELAY * (retryCount + 1)));
+        return loadFlights(retryCount + 1);
+      }
+      toast.error('Failed to load flights after multiple attempts');
       console.error(error);
     } finally {
       setIsLoading(false);

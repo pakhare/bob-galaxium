@@ -1,6 +1,6 @@
-import type { Flight } from '../../types';
+import type { Flight, SeatClass } from '../../types';
 import { Card, Button } from '../common';
-import { Plane, Clock, DollarSign, Users } from 'lucide-react';
+import { Plane, Clock, Users, Crown, Briefcase, Ticket } from 'lucide-react';
 import { formatCurrency, formatDate, formatTime, calculateDuration } from '../../utils/formatters';
 import { motion } from 'framer-motion';
 
@@ -10,8 +10,39 @@ interface FlightCardProps {
 }
 
 export const FlightCard = ({ flight, onBook }: FlightCardProps) => {
-  const isLowSeats = flight.seats_available <= 2;
-  const isSoldOut = flight.seats_available === 0;
+  const totalSeatsAvailable =
+    flight.economy.seats_available +
+    flight.business.seats_available +
+    flight.galaxium.seats_available;
+  
+  const isSoldOut = totalSeatsAvailable === 0;
+
+  const seatClasses = [
+    {
+      id: 'economy' as SeatClass,
+      name: 'Economy',
+      icon: Ticket,
+      color: 'text-blue-400',
+      bgColor: 'bg-blue-500/10',
+      info: flight.economy
+    },
+    {
+      id: 'business' as SeatClass,
+      name: 'Business',
+      icon: Briefcase,
+      color: 'text-purple-400',
+      bgColor: 'bg-purple-500/10',
+      info: flight.business
+    },
+    {
+      id: 'galaxium' as SeatClass,
+      name: 'Galaxium',
+      icon: Crown,
+      color: 'text-amber-400',
+      bgColor: 'bg-amber-500/10',
+      info: flight.galaxium
+    }
+  ];
 
   return (
     <motion.div
@@ -39,7 +70,7 @@ export const FlightCard = ({ flight, onBook }: FlightCardProps) => {
         </div>
 
         {/* Flight Details */}
-        <div className="space-y-3 mb-6 flex-1">
+        <div className="space-y-3 mb-4">
           {/* Departure & Arrival */}
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -69,23 +100,49 @@ export const FlightCard = ({ flight, onBook }: FlightCardProps) => {
               Duration: {calculateDuration(flight.departure_time, flight.arrival_time)}
             </span>
           </div>
+        </div>
 
-          {/* Price */}
-          <div className="flex items-center gap-2">
-            <DollarSign size={16} className="text-alien-green" />
-            <span className="text-2xl font-bold text-star-white">
-              {formatCurrency(flight.price)}
-            </span>
-            <span className="text-sm text-star-white/60">per seat</span>
-          </div>
+        {/* Seat Classes */}
+        <div className="space-y-2 mb-4 flex-1">
+          <p className="text-xs text-star-white/60 font-semibold uppercase tracking-wider mb-2">
+            Available Classes
+          </p>
+          {seatClasses.map((seatClass) => {
+            const Icon = seatClass.icon;
+            const isClassSoldOut = seatClass.info.seats_available === 0;
+            const isLowSeats = seatClass.info.seats_available <= 1 && !isClassSoldOut;
 
-          {/* Seats Available */}
-          <div className="flex items-center gap-2">
-            <Users size={16} className={isLowSeats ? 'text-solar-orange' : 'text-star-white/70'} />
-            <span className={`text-sm ${isLowSeats ? 'text-solar-orange font-semibold' : 'text-star-white/70'}`}>
-              {isSoldOut ? 'Sold Out' : `${flight.seats_available} seats available`}
-            </span>
-          </div>
+            return (
+              <div
+                key={seatClass.id}
+                className={`flex items-center justify-between p-3 rounded-lg ${seatClass.bgColor}
+                  ${isClassSoldOut ? 'opacity-50' : ''}`}
+              >
+                <div className="flex items-center gap-3">
+                  <Icon className={seatClass.color} size={20} />
+                  <div>
+                    <p className={`font-semibold ${seatClass.color}`}>
+                      {seatClass.name}
+                    </p>
+                    <div className="flex items-center gap-2 text-xs text-star-white/60">
+                      <Users size={12} />
+                      <span className={isLowSeats ? 'text-solar-orange font-semibold' : ''}>
+                        {isClassSoldOut
+                          ? 'Sold Out'
+                          : `${seatClass.info.seats_available} available`
+                        }
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-bold text-star-white">
+                    {formatCurrency(seatClass.info.price)}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         {/* Book Button */}
@@ -94,7 +151,7 @@ export const FlightCard = ({ flight, onBook }: FlightCardProps) => {
           disabled={isSoldOut}
           className="w-full"
         >
-          {isSoldOut ? 'Sold Out' : 'Book Now'}
+          {isSoldOut ? 'Sold Out' : `Book from ${formatCurrency(flight.economy.price)}`}
         </Button>
       </Card>
     </motion.div>

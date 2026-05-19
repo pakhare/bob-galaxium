@@ -6,6 +6,7 @@ import type {
   BookingRequest,
   UserRegistration,
   ErrorResponse,
+  ModifyBookingRequest,
 } from '../types';
 
 // Create axios instance with base configuration
@@ -86,6 +87,20 @@ export const bookFlight = async (
  */
 export const getUserBookings = async (userId: number): Promise<Booking[]> => {
   const response = await api.get<Booking[]>(`/bookings/${userId}`);
+  return response.data;
+};
+
+/**
+ * Modify a booking
+ */
+export const modifyBooking = async (
+  bookingId: number,
+  data: ModifyBookingRequest
+): Promise<Booking | ErrorResponse> => {
+  const response = await api.put<Booking | ErrorResponse>(
+    `/booking/${bookingId}`,
+    data
+  );
   return response.data;
 };
 

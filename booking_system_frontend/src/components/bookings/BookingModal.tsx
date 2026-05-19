@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import type { Flight } from '../../types';
+import type { Flight, SeatClass } from '../../types';
 import { Modal, Button } from '../common';
-import { Plane, Calendar, Clock, DollarSign } from 'lucide-react';
+import { SeatClassSelector } from './SeatClassSelector';
+import { Plane, Calendar, Clock } from 'lucide-react';
 import { formatCurrency, formatDate, calculateDuration } from '../../utils/formatters';
 import { bookFlight, isErrorResponse } from '../../services/api';
 import { useUser } from '../../hooks/useUser';
@@ -16,9 +17,12 @@ interface BookingModalProps {
 
 export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModalProps) => {
   const { user } = useUser();
+  const [selectedClass, setSelectedClass] = useState<SeatClass>('economy');
   const [isLoading, setIsLoading] = useState(false);
 
   if (!flight) return null;
+
+  const selectedClassInfo = flight[selectedClass];
 
   const handleConfirmBooking = async () => {
     if (!user) {
@@ -33,6 +37,7 @@ export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModa
         user_id: user.user_id,
         name: user.name,
         flight_id: flight.flight_id,
+        seat_class: selectedClass,
       });
 
       if (isErrorResponse(result)) {
@@ -40,7 +45,7 @@ export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModa
         return;
       }
 
-      toast.success('Flight booked successfully!');
+      toast.success(`Successfully booked ${selectedClass} class!`);
       onSuccess();
       onClose();
     } catch (error: any) {
@@ -110,26 +115,31 @@ export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModa
           </div>
         </div>
 
-        {/* Passenger Info */}
-        {user && (
-          <div className="glass-card p-4 bg-white/5">
-            <h4 className="text-sm font-semibold text-star-white mb-2">
-              Passenger Information
-            </h4>
-            <p className="text-star-white">{user.name}</p>
-            <p className="text-star-white/60 text-sm">{user.email}</p>
-          </div>
-        )}
+        {/* Seat Class Selection */}
+        <SeatClassSelector
+          economy={flight.economy}
+          business={flight.business}
+          galaxium={flight.galaxium}
+          selectedClass={selectedClass}
+          onSelectClass={setSelectedClass}
+        />
 
-        {/* Price */}
-        <div className="flex items-center justify-between p-4 glass-card bg-cosmic-gradient">
-          <div className="flex items-center gap-2">
-            <DollarSign className="text-white" size={24} />
-            <span className="text-white font-semibold">Total Price</span>
+        {/* Booking Summary */}
+        <div className="p-4 rounded-lg bg-cosmic-gradient/10 border border-cosmic-purple/30">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-star-white/70">Passenger:</span>
+            <span className="font-semibold text-star-white">{user?.name}</span>
           </div>
-          <span className="text-2xl font-bold text-white">
-            {formatCurrency(flight.price)}
-          </span>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-star-white/70">Class:</span>
+            <span className="font-semibold text-star-white capitalize">{selectedClass}</span>
+          </div>
+          <div className="flex justify-between items-center pt-2 border-t border-white/10">
+            <span className="text-lg font-semibold text-star-white">Total:</span>
+            <span className="text-2xl font-bold text-alien-green">
+              {formatCurrency(selectedClassInfo.price)}
+            </span>
+          </div>
         </div>
 
         {/* Actions */}
@@ -145,9 +155,10 @@ export const BookingModal = ({ isOpen, onClose, flight, onSuccess }: BookingModa
           <Button
             onClick={handleConfirmBooking}
             isLoading={isLoading}
+            disabled={isLoading || selectedClassInfo.seats_available === 0}
             className="flex-1"
           >
-            Confirm Booking
+            {isLoading ? 'Booking...' : 'Confirm Booking'}
           </Button>
         </div>
 
